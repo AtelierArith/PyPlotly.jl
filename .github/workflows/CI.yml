@@ -45,27 +45,15 @@ jobs:
       - uses: julia-actions/julia-runtest@v1
   docs:
     name: Documentation
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.11'
-      - name: Install the Plotly API used by the generated wrappers
-        run: |
-          python -m pip install 'numpy<2' 'pandas<2' plotly==5.8.2
-          echo "PYTHON=$(command -v python)" >> "$GITHUB_ENV"
-      - uses: julia-actions/setup-julia@v3
-        with:
-          version: '1'
-      - uses: julia-actions/julia-buildpkg@v1
-      - uses: julia-actions/julia-docdeploy@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          DOCUMENTER_KEY: ${{ secrets.DOCUMENTER_KEY }}
-      - run: |
-          julia --project=docs -e '
-            using Documenter: DocMeta, doctest
-            using PyPlotly
-            DocMeta.setdocmeta!(PyPlotly, :DocTestSetup, :(using PyPlotly); recursive=true)
-            doctest(PyPlotly)'
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/documentation.yml
+  publish-docs:
+    name: Publish documentation
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
+    permissions:
+      contents: write
+    uses: ./.github/workflows/documentation.yml
+    secrets:
+      DOCUMENTER_KEY: ${{ secrets.DOCUMENTER_KEY }}
